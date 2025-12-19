@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Практика 7 — AR Web (A-Frame + MindAR)</title>
+
+  <!-- A-Frame -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+  <!-- MindAR for A-Frame (image tracking) -->
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
+    .hint {
+      position: fixed; left: 50%; top: 10px; transform: translateX(-50%);
+      background: rgba(0,0,0,.6); color: #fff; padding: 10px 12px;
+      border-radius: 10px; z-index: 9999; font-size: 14px;
+    }
+    .controls {
+      position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+      display: flex; gap: 8px; z-index: 9999;
+    }
+    button {
+      border: 0; padding: 10px 12px; border-radius: 12px;
+      background: rgba(0,0,0,.65); color: #fff; font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="hint" id="hint">Наведите камеру на маркер</div>
+
+  <div class="controls">
+    <button id="reset">Сброс</button>
+    <button id="bigger">+</button>
+    <button id="smaller">−</button>
+    <button id="rotate">⟲</button>
+  </div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: assets/targets.mind; autoStart: true;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: true">
+
+    <a-assets>
+      <a-asset-item id="model" src="assets/model.glb"></a-asset-item>
+    </a-assets>
+
+    <!-- Камера для MindAR -->
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Объект привязан к маркеру #0 -->
+    <a-entity mindar-image-target="targetIndex: 0">
+      <a-entity id="obj"
+        gltf-model="#model"
+        position="0 0 0"
+        rotation="0 0 0"
+        scale="0.5 0.5 0.5">
+      </a-entity>
+    </a-entity>
+
+    <!-- Свет -->
+    <a-light type="ambient" intensity="0.8"></a-light>
+    <a-light type="directional" intensity="0.8" position="1 2 1"></a-light>
+  </a-scene>
+
+  <script>
+    // --- Обратная связь (маркер найден / потерян) ---
+    const sceneEl = document.querySelector("a-scene");
+    const hintEl = document.getElementById("hint");
+    const obj = document.getElementById("obj");
+
+    sceneEl.addEventListener("targetFound", () => {
+      hintEl.textContent = "Маркер найден! Управляйте объектом";
+    });
+    sceneEl.addEventListener("targetLost", () => {
+      hintEl.textContent = "Наведите камеру на маркер";
+    });
+
+    // --- Простая интерактивность (кнопками) ---
+    let scaleVal = 0.5;
+    let rotY = 0;
+
+    document.getElementById("bigger").onclick = () => {
+      scaleVal = Math.min(2, scaleVal + 0.1);
+      obj.setAttribute("scale", `${scaleVal} ${scaleVal} ${scaleVal}`);
+    };
+    document.getElementById("smaller").onclick = () => {
+      scaleVal = Math.max(0.1, scaleVal - 0.1);
+      obj.setAttribute("scale", `${scaleVal} ${scaleVal} ${scaleVal}`);
+    };
+    document.getElementById("rotate").onclick = () => {
+      rotY = (rotY + 15) % 360;
+      obj.setAttribute("rotation", `0 ${rotY} 0`);
+    };
+    document.getElementById("reset").onclick = () => {
+      scaleVal = 0.5; rotY = 0;
+      obj.setAttribute("position", "0 0 0");
+      obj.setAttribute("rotation", "0 0 0");
+      obj.setAttribute("scale", "0.5 0.5 0.5");
+    };
+  </script>
+</body>
+</html>
